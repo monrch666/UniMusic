@@ -24,6 +24,7 @@ const api: MusicApi = {
   browse: value => ipcRenderer.invoke("music:browse", value),
   library: value => ipcRenderer.invoke("music:library", value),
   lyrics: value => ipcRenderer.invoke("music:lyrics", value),
+  lrclib: value => ipcRenderer.invoke("music:lrclib", value),
   offline: value => ipcRenderer.invoke("music:offline", value),
   preferences: value => ipcRenderer.invoke("music:preferences", value),
   playback: value => ipcRenderer.invoke("music:playback", value),

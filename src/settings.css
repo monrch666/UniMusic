@@ -132,3 +132,6 @@
   .switch-track::after { background: ButtonText; }
   .setting-switch input:checked + .switch-track { background: Highlight; }
 }
+
+.kinetic-settings-body { display: grid; gap: 4px; max-width: 720px; }
+.kinetic-settings-body .setting-toggle { padding: 8px 0; }

@@ -28,6 +28,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { DirectAuth, trustedVkUrl } from "./auth";
 import { withCaptcha, type CaptchaChallenge } from "./captcha";
 import { MediaProxy, MEDIA_SCHEME } from "./media";
+import { Lrclib } from "./lrclib";
 import { defaultPreferences, durableTrack, JsonFile, selectAutoCacheTrack, validatePreferences, validateSnapshot } from "./state";
 import { updateSavedTracks } from "../src/libraryState";
 import { OfflineStore } from "./offline";
@@ -378,6 +379,16 @@ function registerIpc(): void {
   handle("music:unified", value => unified.run(value));
   handle("music:waveFeedback", async (track, type, seconds) => { await yandex.waveFeedback(durableTrack(track), String(type), Number(seconds)); return null; });
   handle("music:lyrics", async value => object(value).source === "yandex" ? yandex.lyrics(object(value).id) : client().lyrics(value));
+  // Kinetic Lyrics gets its lines from LRCLIB: title + artist is all it needs, the account is irrelevant.
+  const lrclib = new Lrclib((input, init) => net.fetch(input, init));
+  handle("music:lrclib", async value => {
+    const t = object(value);
+    const title = typeof t.title === "string" ? t.title : "";
+    const artist = typeof t.artist === "string" ? t.artist : "";
+    const duration = Number(t.duration) > 0 ? Number(t.duration) : undefined;
+    if (!title) throw new VkError("Не указано название трека.");
+    return lrclib.get(title, artist, duration);
+  });
   handle("music:preferences", async value => {
     if (value !== undefined) {
       const previous = preferences;

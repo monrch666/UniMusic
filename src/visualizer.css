@@ -90,3 +90,26 @@
 .background-orbs .music-orb { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(110vh, 110vw); height: auto; aspect-ratio: 1; max-width: none; }
 .orbs-background .orb-disc { background: #1b1b19; isolation: isolate; }
 .orbs-disabled .orb-album, .orbs-background .orb-album { opacity: 1; }
+
+/* Kinetic «Текст песни»: cover the scene even when the OS refuses fullscreen, so the orb disc and controls never show through. */
+.kinetic-layer { position: absolute; inset: 0; z-index: 4; overflow: hidden; outline: none; background: #08080b; }
+.kinetic-layer:fullscreen { inset: auto; background: #08080b; }
+.kinetic-layer > .kinetic-markup { position: absolute; inset: 0; }
+/* Kinetic mode shows the words and nothing else: the wallpaper's own chrome (art+title+artist block, status line,
+   ticker, side panels «now playing / next», debug readouts) is redundant next to the app's player bar and only
+   competes with the lyrics. Elements stay in the DOM — the engine writes into them — they are just not painted.
+   !important because layout() sets inline display on the side panels. */
+.kinetic-layer #hud,
+.kinetic-layer #tickbox,
+.kinetic-layer #rRib,
+.kinetic-layer #rEcho,
+.kinetic-layer #dbg,
+.kinetic-layer #clk { display: none !important; }
+
+/* no timed lyrics: nothing to animate, so the song states itself instead of leaving an empty black screen */
+/* nothing timed to show: the engine's own idle animation is not wanted here, the card below says it plainly */
+.kinetic-layer[data-idle] #stage { display: none; }
+.kinetic-idle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 8%; text-align: center; pointer-events: none; }
+.kinetic-idle strong { font-size: clamp(30px, 6vw, 76px); font-weight: 700; letter-spacing: -.02em; line-height: 1.05; color: #f2f2ef; }
+.kinetic-idle span { font-size: clamp(14px, 1.7vw, 24px); color: #b9b9b6; }
+.kinetic-idle small { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #7d7d79; }

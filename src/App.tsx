@@ -1,5 +1,6 @@
 import { validOrbSettings } from "./orbSettings";
 import { validLightSettings } from "./lightSettings";
+import { validKineticSettings } from "./kineticSettings";
 import UnifiedBrowser from "./UnifiedBrowser";
 import SettingsPage, { type SettingsSection } from "./SettingsPage";
 import { updateSavedTracks } from "./libraryState";
@@ -75,6 +76,10 @@ export default function App() {
     try { return validLightSettings(JSON.parse(savedSetting("unimusic-light-settings") ?? "null")); }
     catch { return validLightSettings(null); }
   });
+  const [kineticSettings, setKineticSettings] = useState(() => {
+    try { return validKineticSettings(JSON.parse(savedSetting("unimusic-kinetic-settings") ?? "null")); }
+    catch { return validKineticSettings(null); }
+  });
   const [lightsEnabled, setLightsEnabled] = useState(() => savedSetting("unimusic-ambient-lights") !== "false");
   const [respectMotion, setRespectMotion] = useState(() => savedSetting("unimusic-orb-respect-motion") !== "false");
   useEffect(() => {
@@ -84,11 +89,16 @@ export default function App() {
       localStorage.setItem("unimusic-ambient-lights", String(lightsEnabled));
       localStorage.setItem("unimusic-orb-mode", orbMode);
       localStorage.setItem("unimusic-orb-respect-motion", String(respectMotion));
+      localStorage.setItem("unimusic-kinetic-settings", JSON.stringify(kineticSettings));
     } catch { /* Preferences remain available in memory when storage is unavailable. */ }
-  }, [orbMode, respectMotion, lightsEnabled, lightSettings, orbSettings]);
+  }, [orbMode, respectMotion, lightsEnabled, lightSettings, orbSettings, kineticSettings]);
   const [error, setError] = useState("");
   const [queueOpen, setQueueOpen] = useState(false);
   const [lyricsOpen, setLyricsOpen] = useState(false);
+  // the wallpaper fetches its own synced lines from LRCLIB; it must open without a track or an account
+  const kinetic = Boolean(api && window.unimusic?.lrclib);
+  // ?wallpaper dev hook: open the «Текст песни» mode without a session, so the Kinetic engine can be exercised in a browser
+  useEffect(() => { if (new URLSearchParams(location.search).has("wallpaper")) { setLyricsOpen(true); setView("visualizer"); } }, []);
   const [refresh, setRefresh] = useState(0);
   const [savedTracks, setSavedTracks] = useState<Record<string, Track | null>>({});
   const [savingTrack, setSavingTrack] = useState(false);
@@ -366,9 +376,9 @@ export default function App() {
                 />
               </div>
             )}
-            {view === "visualizer" && <Visualizer lyricsOpen={lyricsOpen} onCloseLyrics={() => setLyricsOpen(false)} api={api} track={player.current} playing={player.playing} loading={player.loading} readAudio={player.readAudio} mode={orbMode} respectMotion={respectMotion} lightsEnabled={lightsEnabled} lightSettings={lightSettings} orbSettings={orbSettings} onToggle={player.toggle} onPrevious={player.previous} onNext={() => void player.next()} onWave={() => void startWave()} waveLaunching={waveLaunching} waveActive={player.isWave && (player.playing || player.loading) && !waveLaunching} onBrowse={() => navigate("library")} />}
+            {view === "visualizer" && <Visualizer lyricsOpen={lyricsOpen} onCloseLyrics={() => setLyricsOpen(false)} api={api} track={player.current} playing={player.playing} loading={player.loading} readAudio={player.readAudio} position={player.position} duration={player.duration} mode={orbMode} respectMotion={respectMotion} lightsEnabled={lightsEnabled} lightSettings={lightSettings} orbSettings={orbSettings} kineticSettings={kineticSettings} onToggle={player.toggle} onPrevious={player.previous} onNext={() => void player.next()} onWave={() => void startWave()} waveLaunching={waveLaunching} waveActive={player.isWave && (player.playing || player.loading) && !waveLaunching} onBrowse={() => navigate("library")} />}
             {view === "settings" && <SettingsPage section={settingsSection} onSection={setSettingsSection} api={api} profile={profile} yandexProfile={yandexProfile} onYandexProfile={value => { setYandexProfile(value); if (value) { setSource("yandex"); setUnifiedOpen(false); } setSavedTracks({}); setRefresh(n => n + 1); }} onLogin={openLogin} onLogout={() => void logout()} onError={reportError} onEqualizer={player.setEqualizer}>
-              <Settings mode={orbMode} onMode={setOrbMode} playing={player.playing} readAudio={player.readAudio} cover={player.current?.cover} respectMotion={respectMotion} onRespectMotion={setRespectMotion} lightsEnabled={lightsEnabled} onLightsEnabled={setLightsEnabled} lightSettings={lightSettings} onLightSettings={setLightSettings} orbSettings={orbSettings} onOrbSettings={setOrbSettings} />
+              <Settings mode={orbMode} onMode={setOrbMode} playing={player.playing} readAudio={player.readAudio} cover={player.current?.cover} respectMotion={respectMotion} onRespectMotion={setRespectMotion} lightsEnabled={lightsEnabled} onLightsEnabled={setLightsEnabled} lightSettings={lightSettings} onLightSettings={setLightSettings} orbSettings={orbSettings} onOrbSettings={setOrbSettings} kineticSettings={kineticSettings} onKineticSettings={setKineticSettings} />
             </SettingsPage>}
             {(view === "library" || view === "search" || view === "playlists") && <>
               <div className="source-switch" role="group" aria-label="Музыкальный сервис">{view !== "search" && <button aria-pressed={unifiedOpen} onClick={() => { setUnifiedOpen(true); setError(""); }}>UniMusic</button>}{(["vk", "yandex"] as const).map(item => <button key={item} aria-pressed={(view === "search" || !unifiedOpen) && source === item} onClick={() => { setUnifiedOpen(false); setSource(item); setError(""); }}>{item === "vk" ? "VK Музыка" : "Яндекс Музыка"}</button>)}</div>
@@ -511,7 +521,7 @@ export default function App() {
               } as React.CSSProperties
             }
           />
-          <IconButton icon={lyricsOpen && view === "visualizer" ? X : Captions} label="Текст песни" active={lyricsOpen && view === "visualizer"} disabled={!player.current || !api} onClick={() => { setLyricsOpen(view !== "visualizer" || !lyricsOpen); navigate("visualizer"); setQueueOpen(false); }} />
+          <IconButton icon={lyricsOpen && view === "visualizer" ? X : Captions} label="Текст песни" active={lyricsOpen && view === "visualizer"} disabled={!kinetic} onClick={() => { setLyricsOpen(view !== "visualizer" || !lyricsOpen); navigate("visualizer"); setQueueOpen(false); }} />
           <span className="player-divider" />
           <IconButton
             icon={queueOpen ? X : ListOrdered}

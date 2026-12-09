@@ -5,16 +5,18 @@ import type { AudioLevels } from "./audioLevels";
 import { DEFAULT_PALETTE, loadArtwork, usesRgbLights } from "./artwork";
 import { DEFAULT_LIGHT_SETTINGS, LIGHT_RANGES, validLightSettings, type LightSettings } from "./lightSettings";
 import { DEFAULT_ORB_SETTINGS, ORB_RANGES, validOrbSettings, type OrbSettings } from "./orbSettings";
+import { DEFAULT_KINETIC_SETTINGS, KINETIC_OFFSET_BOUNDS, validKineticSettings, type KineticSettings } from "./kineticSettings";
 
 const LIGHT_DRIVER = { ...DEFAULT_ORB_SETTINGS, enabled: false };
 
-export default function Settings({ mode, onMode, playing, readAudio, cover, respectMotion, onRespectMotion, lightsEnabled, onLightsEnabled, lightSettings, onLightSettings, orbSettings, onOrbSettings }: {
+export default function Settings({ mode, onMode, playing, readAudio, cover, respectMotion, onRespectMotion, lightsEnabled, onLightsEnabled, lightSettings, onLightSettings, orbSettings, onOrbSettings, kineticSettings, onKineticSettings }: {
   mode: OrbMode; onMode: (mode: OrbMode) => void;
   playing: boolean; readAudio: () => AudioLevels; cover?: string;
   respectMotion: boolean; onRespectMotion: (value: boolean) => void;
   lightsEnabled: boolean; onLightsEnabled: (value: boolean) => void;
   lightSettings: LightSettings; onLightSettings: (value: LightSettings) => void;
   orbSettings: OrbSettings; onOrbSettings: (value: OrbSettings) => void;
+  kineticSettings: KineticSettings; onKineticSettings: (value: KineticSettings) => void;
 }) {
   const [systemReduced, setSystemReduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [palette, setPalette] = useState(DEFAULT_PALETTE);
@@ -61,6 +63,20 @@ export default function Settings({ mode, onMode, playing, readAudio, cover, resp
         <div className="motion-preferences"><label className="setting-toggle"><input type="checkbox" checked={respectMotion} onChange={event => onRespectMotion(event.target.checked)} /><span>Учитывать настройки анимации Windows</span></label>
           {systemReduced && respectMotion && <p className="settings-hint" role="status">В Windows уменьшено движение. Отключите эту настройку, чтобы включить анимацию Orbs.</p>}
         </div></div>
+      </div>
+    </section>
+    <section className="settings-card" aria-labelledby="kinetic-settings-title">
+      <div className="settings-card-heading">
+        <div><h2 id="kinetic-settings-title">Текста песен Kinetic</h2><p>Режим «Текст песни»: слова из LRCLIB, только синхронизированный текст</p></div>
+        <div className="settings-card-actions"><button className="text-button" onClick={() => onKineticSettings({ ...DEFAULT_KINETIC_SETTINGS })}>По умолчанию</button></div>
+      </div>
+      <div className="kinetic-settings-body">
+        <label className="setting-toggle"><input type="checkbox" checked={kineticSettings.showTitle} onChange={event => onKineticSettings(validKineticSettings({ ...kineticSettings, showTitle: event.target.checked }))} /><span>Показывать название, когда синхронизированного текста нет</span></label>
+        <label className="setting-toggle"><input type="checkbox" checked={kineticSettings.plain} onChange={event => onKineticSettings(validKineticSettings({ ...kineticSettings, plain: event.target.checked }))} /><span>Раскладывать текст без таймингов по длительности трека</span></label>
+        <p className="settings-hint">Без синхронизированного текста показывается только название. Второй пункт включает подгонку: строки идут ровно, но не в такт.</p>
+        <Range id="kinetic-offset" label="Сдвиг текста" value={kineticSettings.offsetMs} bounds={KINETIC_OFFSET_BOUNDS} step={50}
+          text={kineticSettings.offsetMs === 0 ? "0 мс" : `${kineticSettings.offsetMs > 0 ? "+" : ""}${kineticSettings.offsetMs} мс`}
+          onChange={offsetMs => onKineticSettings(validKineticSettings({ ...kineticSettings, offsetMs }))} />
       </div>
     </section>
     <section className={`settings-card settings-lights-card visualizer ${playing ? "is-playing" : ""}`} style={lightStyle} data-light-colors={rgb ? "rgb" : "accent"} aria-labelledby="light-settings-title">

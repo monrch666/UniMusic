@@ -191,6 +191,8 @@ export interface MusicApi {
   browse(request: BrowseRequest): Promise<Result<MusicPage>>;
   library(action: LibraryAction): Promise<Result<{ track?: Track; playlist?: Playlist }>>;
   lyrics(track: MusicReference): Promise<Result<string>>;
+  // LRCLIB: synced lines for whatever is playing, no account needed
+  lrclib(track: { title: string; artist: string; duration?: number }): Promise<Result<{ synced?: string; plain?: string; title: string; artist: string } | null>>;
   offline(action: OfflineAction): Promise<Result<OfflineState>>;
   preferences(value?: Partial<AppPreferences>): Promise<Result<AppPreferences>>;
   playback(value?: PlaybackSnapshot | null): Promise<Result<PlaybackSnapshot | null>>;

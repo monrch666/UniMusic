@@ -6,18 +6,21 @@ import MusicOrb from "./MusicOrb";
 import type { AudioLevels } from "./audioLevels";
 import type { OrbMode } from "./orbGeometry";
 import { DEFAULT_PALETTE, loadArtwork, usesRgbLights, type ArtworkPalette } from "./artwork";
-import Lyrics from "./Lyrics";
+import KineticWallpaper from "./KineticWallpaper";
 import { Icon, IconButton } from "./ui";
 import type { MusicApi, Track } from "./shared";
 import type { LightSettings } from "./lightSettings";
+import type { KineticSettings } from "./kineticSettings";
 import type { OrbSettings } from "./orbSettings";
 
 interface Scene { key: string; title: string; artist: string; cover?: string; palette: ArtworkPalette }
 const EMPTY: Scene = { key: "empty", title: "\u00a0", artist: "\u00a0", palette: DEFAULT_PALETTE };
 
-export default function Visualizer({ lyricsOpen, onCloseLyrics, api, track, playing, loading, readAudio, mode, respectMotion, lightsEnabled, lightSettings, orbSettings, onBrowse, onToggle, onPrevious, onNext, onWave, waveLaunching, waveActive }: {
+export default function Visualizer({ lyricsOpen, onCloseLyrics, api, track, playing, loading, readAudio, mode, position, duration, respectMotion, lightsEnabled, lightSettings, orbSettings, kineticSettings, onBrowse, onToggle, onPrevious, onNext, onWave, waveLaunching, waveActive }: {
   lyricsOpen: boolean;
   onCloseLyrics: () => void;
+  position: number;
+  duration: number;
   api?: MusicApi;
   track: Track | null;
   playing: boolean;
@@ -28,6 +31,7 @@ export default function Visualizer({ lyricsOpen, onCloseLyrics, api, track, play
   lightsEnabled: boolean;
   lightSettings: LightSettings;
   orbSettings: OrbSettings;
+  kineticSettings: KineticSettings;
   onBrowse: () => void;
   onToggle: () => void;
   onPrevious: () => void;
@@ -62,15 +66,15 @@ export default function Visualizer({ lyricsOpen, onCloseLyrics, api, track, play
     "--ambient-three": rgbLights ? "rgb(66 104 255)" : palette.primary,
     "--ambient-four": rgbLights ? "rgb(177 77 255)" : palette.secondary,
   } as CSSProperties;
-  const orb = <MusicOrb playing={playing} idle mode={mode} respectMotion={respectMotion} readAudio={readAudio} lightSettings={lightSettings} settings={orbSettings} />;
+  const orb = lyricsOpen ? null : <MusicOrb playing={playing} idle mode={mode} respectMotion={respectMotion} readAudio={readAudio} lightSettings={lightSettings} settings={orbSettings} />;
   return <section style={style} data-light-colors={rgbLights ? "rgb" : "accent"} data-motion={respectMotion ? "system" : "full"} className={`visualizer ${lyricsOpen ? "with-lyrics" : ""} ${playing ? "is-playing" : ""} ${!orbSettings.enabled ? "orbs-disabled" : ""} ${orbSettings.placement === "background" ? "orbs-background" : ""} ${scenes.current.cover || scenes.previous?.cover ? "has-cover" : ""}`} aria-label="Главный экран">
     <div className="album-backdrop" aria-hidden="true">{layers.map(({ scene, previous }) => scene.cover && <img key={scene.key} className={previous ? "is-previous" : "is-current"} src={scene.cover} alt="" />)}</div>
     {orbSettings.placement === "background" && <div className="background-orbs">{orb}</div>}
     {lightsEnabled && <div className="ambient-lights" aria-hidden="true">{Array.from({ length: lightSettings.count }, (_, i) => <i key={i} />)}</div>}
-    <div className="listening-scene">
+    <div className="listening-scene" inert={lyricsOpen || undefined}>
       <div className="caption-stack title-stack">{layers.map(({ scene, previous }) => <h1 key={scene.key} aria-hidden={previous || undefined} className={`song-title ${previous ? "is-previous" : "is-current"}`}>{scene.title}</h1>)}</div>
       <div className="orb-stage">
-        <div className="orb-aura" aria-hidden="true" />
+        {!lyricsOpen && <div className="orb-aura" aria-hidden="true" />}
         <div className="orb-disc">
           <div className="orb-album" aria-hidden="true">{layers.map(({ scene, previous }) => scene.cover && <img key={scene.key} className={previous ? "is-previous" : "is-current"} src={scene.cover} alt="" />)}</div>
           {orbSettings.placement === "circle" && orb}
@@ -85,6 +89,6 @@ export default function Visualizer({ lyricsOpen, onCloseLyrics, api, track, play
       <div className="caption-stack artist-stack">{layers.map(({ scene, previous }) => <p key={scene.key} aria-hidden={previous || undefined} className={`song-artist ${previous ? "is-previous" : "is-current"}`}>{scene.artist}</p>)}</div>
       <div className="wave-launch-slot" inert={waveActive || waveLaunching}><button className={`wave-launch ${waveLaunching || waveActive ? "is-leaving" : ""}`} disabled={waveLaunching || waveActive} aria-label="Включить Мою волну" onClick={onWave}><Icon icon={Radio} size={18} /><span>Моя волна</span></button></div>
     </div>
-    {lyricsOpen && <Lyrics key={track ? trackKey(track) : "empty"} track={track} api={api} onClose={onCloseLyrics} />}
+    {lyricsOpen && <KineticWallpaper track={track} api={api} playing={playing} duration={duration} position={position} readAudio={readAudio} settings={kineticSettings} onClose={onCloseLyrics} />}
   </section>;
 }
